@@ -262,8 +262,16 @@ def step_bundle(bundle):
     additional_objects = []
     current_objects = bundle["objects"]
     bundle["objects"] = []
+    seen_observables = set()
     for o in current_objects:
-        additional_objects.extend(step_object(o))
+        for converted in step_object(o):
+            if o["type"] == "observed-data" and converted is not o:
+                # The same ID can have different non-ID-contributing properties.
+                content = json.dumps(converted, sort_keys=True)
+                if content in seen_observables:
+                    continue
+                seen_observables.add(content)
+            additional_objects.append(converted)
     for o in additional_objects:
         if o["type"] == "relationship":
             if "source_ref" in o and o["source_ref"].startswith("x-"):
